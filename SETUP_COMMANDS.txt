@@ -1,0 +1,25 @@
+# Setup Instructions for Expense Management App (SQLite)
+
+1. Install dependencies:
+   pnpm install
+
+2. (Optional) Update your database connection:
+   - By default, SQLite will use the file specified in your .env (e.g., DATABASE_URL="file:./dev.db").
+   - No need to run a separate database server.
+
+3. Run Prisma migrations:
+   npx prisma migrate dev
+
+4. Generate the Prisma client:
+   npx prisma generate
+
+5. (Optional) Seed demo data:
+   npx prisma db seed
+
+6. Start the development server:
+   pnpm run dev
+
+# Notes
+- Make sure you have pnpm and Node.js installed.
+- If you change the Prisma schema, re-run `npx prisma generate`.
+- For production, use `pnpm run build` and `pnpm start`.
