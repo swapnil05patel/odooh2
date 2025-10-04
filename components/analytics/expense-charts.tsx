@@ -27,13 +27,24 @@ interface AnalyticsData {
   averageExpense: number
 }
 
-const COLORS = [
-  "hsl(var(--chart-1))",
-  "hsl(var(--chart-2))",
-  "hsl(var(--chart-3))",
-  "hsl(var(--chart-4))",
-  "hsl(var(--chart-5))",
+const VIBRANT_COLORS = [
+  "#4c78a8",
+  "#f58518",
+  "#e45756",
+  "#72b7b2",
+  "#54a24b",
+  "#eeca3b",
+  "#b279a2",
+  "#ff9da7",
+  "#9d755d",
+  "#bab0ac",
 ]
+
+const MONTHLY_TREND_COLORS = {
+  approved: "#54a24b",
+  pending: "#eeca3b",
+  rejected: "#e45756",
+}
 
 export function ExpenseCharts({ data }: { data: AnalyticsData }) {
   return (
@@ -41,7 +52,7 @@ export function ExpenseCharts({ data }: { data: AnalyticsData }) {
       {/* Summary Cards */}
       <div className="grid gap-4 md:grid-cols-3">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-          <Card className="border-border/50 bg-card/50 backdrop-blur-sm">
+          <Card className="border-border/50 bg-card">
             <CardHeader>
               <CardTitle className="text-sm font-medium">Total Spent</CardTitle>
             </CardHeader>
@@ -56,7 +67,7 @@ export function ExpenseCharts({ data }: { data: AnalyticsData }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: 0.1 }}
         >
-          <Card className="border-border/50 bg-card/50 backdrop-blur-sm">
+          <Card className="border-border/50 bg-card">
             <CardHeader>
               <CardTitle className="text-sm font-medium">Average Expense</CardTitle>
             </CardHeader>
@@ -71,7 +82,7 @@ export function ExpenseCharts({ data }: { data: AnalyticsData }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: 0.2 }}
         >
-          <Card className="border-border/50 bg-card/50 backdrop-blur-sm">
+          <Card className="border-border/50 bg-card">
             <CardHeader>
               <CardTitle className="text-sm font-medium">Approval Rate</CardTitle>
             </CardHeader>
@@ -88,7 +99,7 @@ export function ExpenseCharts({ data }: { data: AnalyticsData }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, delay: 0.3 }}
       >
-        <Card className="border-border/50 bg-card/50 backdrop-blur-sm">
+        <Card className="border-border/50 bg-card">
           <CardHeader>
             <CardTitle>Monthly Expense Trends</CardTitle>
             <CardDescription>Track expense patterns over the last 6 months</CardDescription>
@@ -107,12 +118,12 @@ export function ExpenseCharts({ data }: { data: AnalyticsData }) {
                   }}
                 />
                 <Legend />
-                <Line type="monotone" dataKey="approved" stroke="hsl(var(--chart-2))" name="Approved" strokeWidth={2} />
-                <Line type="monotone" dataKey="pending" stroke="hsl(var(--chart-4))" name="Pending" strokeWidth={2} />
+                <Line type="monotone" dataKey="approved" stroke={MONTHLY_TREND_COLORS.approved} name="Approved" strokeWidth={2} />
+                <Line type="monotone" dataKey="pending" stroke={MONTHLY_TREND_COLORS.pending} name="Pending" strokeWidth={2} />
                 <Line
                   type="monotone"
                   dataKey="rejected"
-                  stroke="hsl(var(--destructive))"
+                  stroke={MONTHLY_TREND_COLORS.rejected}
                   name="Rejected"
                   strokeWidth={2}
                 />
@@ -129,7 +140,7 @@ export function ExpenseCharts({ data }: { data: AnalyticsData }) {
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.3, delay: 0.4 }}
         >
-          <Card className="border-border/50 bg-card/50 backdrop-blur-sm">
+          <Card className="border-border/50 bg-card">
             <CardHeader>
               <CardTitle>Spending by Category</CardTitle>
               <CardDescription>Distribution of expenses across categories</CardDescription>
@@ -147,7 +158,7 @@ export function ExpenseCharts({ data }: { data: AnalyticsData }) {
                     label
                   >
                     {data.categoryBreakdown.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      <Cell key={`cell-${index}`} fill={VIBRANT_COLORS[index % VIBRANT_COLORS.length]} />
                     ))}
                   </Pie>
                   <Tooltip
@@ -169,7 +180,7 @@ export function ExpenseCharts({ data }: { data: AnalyticsData }) {
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.3, delay: 0.5 }}
         >
-          <Card className="border-border/50 bg-card/50 backdrop-blur-sm">
+          <Card className="border-border/50 bg-card">
             <CardHeader>
               <CardTitle>Top Spenders</CardTitle>
               <CardDescription>Employees with highest expense totals</CardDescription>
@@ -187,7 +198,11 @@ export function ExpenseCharts({ data }: { data: AnalyticsData }) {
                       borderRadius: "8px",
                     }}
                   />
-                  <Bar dataKey="total" fill="hsl(var(--chart-1))" radius={[0, 8, 8, 0]} />
+                  <Bar dataKey="total" radius={[0, 8, 8, 0]}>
+                    {data.topSpenders.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={VIBRANT_COLORS[index % VIBRANT_COLORS.length]} />
+                    ))}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>

@@ -4,10 +4,31 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { hashPassword, verifyPassword, createToken } from "@/lib/auth"
-import { fetchCountries } from "@/lib/api-helpers"
 import { handleError, validateRequired, validateEmail, ValidationError } from "@/lib/error-handler"
+import { fallbackCountries } from "@/lib/countries"
 
-export async function signUp(formData: FormData) {
+async function fetchCountries() {
+  // This is a placeholder for a real API call
+  // In a real app, you'd fetch this from a service
+  return fallbackCountries
+}
+
+export async function getCountriesData() {
+  const userCount = await prisma.user.count()
+  const isFirstUser = userCount === 0
+
+  try {
+    const countries = await fetchCountries()
+    if (countries.length === 0) {
+      return { countries: fallbackCountries, isFirstUser }
+    }
+    return { countries, isFirstUser }
+  } catch (error) {
+    console.error("Failed to fetch countries, using fallback data:", error)
+    return { countries: fallbackCountries, isFirstUser }
+  }
+}
+  export async function signUp(formData: FormData) {
   try {
     const name = formData.get("name") as string
     const email = formData.get("email") as string
@@ -75,7 +96,7 @@ export async function signUp(formData: FormData) {
         name,
         email,
         password: hashedPassword,
-        role: userRole,
+        role: userRole as "ADMIN" | "MANAGER" | "EMPLOYEE",
         companyId,
       },
     })
@@ -127,22 +148,15 @@ export async function signIn(formData: FormData) {
     }
 
     // Verify password
-    const isValid = await verifyPassword(password, user.password)
-    if (!isValid) {
-      throw new ValidationError("Invalid credentials")
+    const isValidPassword = await verifyPassword(password, user.password)
+    if (!isValidPassword) {
+      throw new ValidationError("Invalid email or password")
     }
 
-    // Create audit log
-    await prisma.auditLog.create({
-      data: {
-        action: "USER_SIGNED_IN",
-        details: `User ${user.name} signed in`,
-        userId: user.id,
-      },
-    })
-
-    // Create token and set cookie
+    // Create token
     const token = await createToken(user.id)
+
+    // Set cookie
     const cookieStore = await cookies()
     cookieStore.set("auth-token", token, {
       httpOnly: true,
@@ -166,11 +180,4 @@ export async function signOut() {
   redirect("/")
 }
 
-export async function getCountriesData() {
-  const countries = await fetchCountries()
-  const userCount = await prisma.user.count()
-  return {
-    countries,
-    isFirstUser: userCount === 0,
-  }
-}
+

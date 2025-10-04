@@ -1,4 +1,3 @@
-
 "use server"
 // Fetch expenses for the current user (Employee), managed users (Manager), or all company (Admin)
 export async function getExpenses() {
@@ -28,6 +27,7 @@ import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
 import { requireAuth, requirePermission } from "@/lib/auth"
 import { handleError, validateRequired, validateNumber, ValidationError } from "@/lib/error-handler"
+import { Expense } from "@prisma/client"
 
 export async function createExpense(formData: FormData) {
   try {
@@ -57,7 +57,9 @@ export async function createExpense(formData: FormData) {
         companyId: user.companyId,
         status: "PENDING", // Default status
       },
-    })
+    });
+
+    await triggerApprovalFlow(expense);
 
     revalidatePath("/dashboard")
     revalidatePath("/expenses")
@@ -65,6 +67,51 @@ export async function createExpense(formData: FormData) {
   } catch (error) {
     return handleError(error)
   }
+}
+
+async function triggerApprovalFlow(expense: Expense) {
+  const approvalRules = await prisma.approvalRule.findMany({
+    where: {
+      companyId: expense.companyId,
+      OR: [
+        { threshold: null },
+        { threshold: { lte: expense.amount } },
+      ],
+    },
+    orderBy: {
+      sequence: 'asc',
+    },
+  });
+
+  if (approvalRules.length === 0) {
+    // If no rules, auto-approve
+    await prisma.expense.update({
+      where: { id: expense.id },
+      data: { status: "APPROVED" },
+    });
+    return;
+  }
+
+  for (const rule of approvalRules) {
+    if (rule.approverIds) {
+      const approverIds = rule.approverIds.split(',');
+      for (const approverId of approverIds) {
+        await prisma.approvalFlow.create({
+          data: {
+            expenseId: expense.id,
+            approverId: approverId.trim(),
+            status: "PENDING",
+            sequence: rule.sequence,
+          },
+        });
+      }
+    }
+  }
+
+  await prisma.expense.update({
+    where: { id: expense.id },
+    data: { status: "IN_REVIEW" },
+  });
 }
 
 export async function updateExpense(id: string, formData: FormData) {

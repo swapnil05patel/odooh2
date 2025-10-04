@@ -21,7 +21,17 @@ export function SignupForm() {
 
   useEffect(() => {
     getCountriesData().then((data) => {
-      setCountries(data.countries)
+      const validCountries = (data.countries || []).filter(
+        (c: any) => c?.name?.common && c?.name?.official && c?.currencies
+      ).map((c: any) => ({
+        ...c,
+        name: {
+          common: c.name.common,
+          official: c.name.official,
+        },
+        currencies: c.currencies,
+      }))
+      setCountries(validCountries)
       setIsFirstUser(data.isFirstUser)
     })
   }, [])

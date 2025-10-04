@@ -4,7 +4,7 @@ import { ExpensesClient } from "./expenses-client"
 
 export default async function ExpensesPage() {
   const user = await requireAuth()
-  await requirePermission("expenses:read")
+  await requirePermission("view_expenses")
 
   const where: any = {
     companyId: user.companyId,

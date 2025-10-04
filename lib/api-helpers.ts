@@ -1,9 +1,17 @@
 import type { Country, ExchangeRates } from "./types"
 
 export async function fetchCountries(): Promise<Country[]> {
-  const response = await fetch("https://restcountries.com/v3.1/all?fields=name,currencies")
-  if (!response.ok) throw new Error("Failed to fetch countries")
-  return response.json()
+  try {
+    const response = await fetch("https://restcountries.com/v3.1/all?fields=name,currencies")
+    if (!response.ok) {
+      console.error("Failed to fetch countries:", response.status, response.statusText)
+      return []
+    }
+    return response.json()
+  } catch (error) {
+    console.error("Error fetching countries:", error)
+    return []
+  }
 }
 
 export async function fetchExchangeRates(baseCurrency: string): Promise<ExchangeRates> {
